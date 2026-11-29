@@ -1,6 +1,8 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
 
 public class GameManager : MonoBehaviour
 {
@@ -47,7 +49,7 @@ public class GameManager : MonoBehaviour
 
         _nextLevelXP = _baseLevelXP;
 
-        DontDestroyOnLoad(gameObject);
+        Time.timeScale = 1f;
     }
 
     public void GetXp(float xp)
@@ -93,9 +95,17 @@ public class GameManager : MonoBehaviour
         Time.timeScale = _gameSpeed;
     }
 
+   public void GoToMenu()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("MainMenu");
+    }
+
     private void OnDestroy()
     {
         _inputs.Player.Disable();
         _inputs.Player.speed.performed -= ChangeSpeed;
+
+        if (Instance == this) Instance = null;
     }
 }

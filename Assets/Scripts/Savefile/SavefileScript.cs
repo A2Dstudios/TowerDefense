@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+
 
 [Serializable]
 public class GameData
 {
+    public string sceneName;  
     public List<TowerResumen> placedTowers = new List<TowerResumen>();
     public int playerLevel;
     public float playerXp;
@@ -26,7 +29,7 @@ public class TowerResumen
 
 public class SavefileScript : MonoBehaviour
 {
-    [SerializeField] bool loadAtStart = true;
+    [SerializeField] private bool _debugLoadAtStart = false;
     [SerializeField] bool autoSave = true;
     private const string SaveFile = "savefile.json";
     private GameData _data = new GameData();
@@ -42,7 +45,12 @@ public class SavefileScript : MonoBehaviour
     private void Start()
     {
         _gameManager = GameManager.Instance;
-        if (loadAtStart) Load();
+
+        if (_debugLoadAtStart || MainMenu.LoadRequested)
+        {
+            MainMenu.LoadRequested = false;
+            Load();
+        }
     }
 
     private void OnDisable()
@@ -53,6 +61,7 @@ public class SavefileScript : MonoBehaviour
 
     private void updateData(int wave)
     {
+        _data.sceneName = SceneManager.GetActiveScene().name;
         _data.pathOrder = new List<int>(_enemySpawner._pathOrder);
         _data.playerLevel = _gameManager._playerLVL;
         _data.playerXp = _gameManager._playerXP;
@@ -125,20 +134,51 @@ public class SavefileScript : MonoBehaviour
     {
         string filepath = GetFilePath();
 
+        if (!File.Exists(filepath))
+        {
+            Debug.LogWarning("No hay partida guardada en " + filepath);
+            return;
+        }
+
         try
         {
             FromJson(File.ReadAllText(filepath));
-            Debug.Log("Json loaded from "+filepath);
+            Debug.Log("Json loaded from " + filepath);
         }
         catch (Exception e)
         {
+            // si el json esta roto no se aplica nada, si no LoadState recibiria datos vacios
             Debug.LogError($"Error: Could not load {filepath} : {e.Message}");
+            return;
         }
+
         applyData();
         Debug.Log("Data loaded into scene");
     }
 
-    private string GetFilePath()
+    public static bool HasSave()
+    {
+        return File.Exists(GetFilePath());
+    }
+
+    // devuelve la escena guardada, o null si no hay partida
+    public static string GetSavedScene()
+    {
+        if (!HasSave()) return null;
+
+        try
+        {
+            GameData data = JsonUtility.FromJson<GameData>(File.ReadAllText(GetFilePath()));
+            return string.IsNullOrEmpty(data.sceneName) ? "Level1" : data.sceneName;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Error: Could not read save file : {e.Message}");
+            return null;
+        }
+    }
+
+    private static string GetFilePath()
     {
         return Path.Combine(Application.persistentDataPath, SaveFile);
     }
