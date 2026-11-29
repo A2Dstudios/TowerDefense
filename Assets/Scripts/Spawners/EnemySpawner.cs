@@ -89,8 +89,9 @@ public class EnemySpawner : MonoBehaviour
     private readonly List<EnemyEntry> _affordable = new();
 
     private PathScript _bossPath;
+    public int _bossPathIndex = -1;
 
-    private int _wave = 0;
+    public int _wave = 0;
     private bool _spawning = false;
     private bool _finished = false;
     private float _nextWave = 0f;
@@ -101,9 +102,8 @@ public class EnemySpawner : MonoBehaviour
     // cuando el camino se activa y empiezan a salir enemigos
     public Action<Vector2> OnPathUnlocked;
     public Action OnAllWavesCleared;
-
-    public int Wave => _wave;
-    public PathScript BossPath => _bossPath;
+    private readonly List<PathScript> _paths = new();
+    public List<int> _pathOrder = new();
 
     // xp de la wave = inicial + lineal + cuadratica
     public float GetWaveEnergy(int wave)
@@ -117,34 +117,59 @@ public class EnemySpawner : MonoBehaviour
         return _baseSpawnDuration + _spawnDurationPerWave * (wave - 1);
     }
 
+
     private void Awake()
     {
-        // se ignoran los huecos vacios de la lista
-        List<PathScript> paths = new();
         foreach (PathScript path in _spawnPoints)
-        {
-            if (path != null) paths.Add(path);
-        }
+            if (path != null) _paths.Add(path);
 
-        // el camino del boniato se decide al empezar la partida para poner el letrero
-        _bossPath = paths[UnityEngine.Random.Range(0, paths.Count)];
-        foreach (PathScript path in paths) path.SetBossSign(path == _bossPath);
+        _bossPathIndex = UnityEngine.Random.Range(0, _paths.Count);
 
-        // orden de desbloqueo aleatorio
-        Shuffle(paths);
+        _pathOrder.Clear();
+        for (int i = 0; i < _paths.Count; i++) _pathOrder.Add(i);
+        Shuffle(_pathOrder);
 
-        for (int i = 0; i < paths.Count; i++)
+        BuildSchedule();
+    }
+
+    private void BuildSchedule()
+    {
+        _bossPath = _paths[_bossPathIndex];
+        foreach (PathScript path in _paths) path.SetBossSign(path == _bossPath);
+
+        _pathSchedule.Clear();
+        for (int i = 0; i < _pathOrder.Count; i++)
         {
             int wave;
-
             if (i < _startingPaths) wave = 1;
             else if (i - _startingPaths < _pathUnlockWaves.Length) wave = _pathUnlockWaves[i - _startingPaths];
             else continue;
 
-            _pathSchedule.Add(new PathUnlock { path = paths[i], wave = wave });
+            _pathSchedule.Add(new PathUnlock { path = _paths[_pathOrder[i]], wave = wave });
         }
     }
 
+    // round = la wave que se guardó (la que se va a repetir)
+    public void LoadState(int round, int bossPathIndex, List<int> pathOrder)
+    {
+        _wave = round - 1;
+        _bossPathIndex = bossPathIndex;
+        if (pathOrder != null && pathOrder.Count == _paths.Count)
+            _pathOrder = new List<int>(pathOrder);
+
+        BuildSchedule();
+
+        // desbloquear todo lo anterior a la wave que va a empezar
+        _unlockedPaths.Clear();
+        foreach (PathUnlock unlock in _pathSchedule)
+        {
+            if (unlock.wave <= _wave)
+            {
+                _unlockedPaths.Add(unlock.path);
+                OnPathUnlocked?.Invoke(GetExit(unlock.path));
+            }
+        }
+    }
     private void Update()
     {
         if (_finished || _spawning) return;

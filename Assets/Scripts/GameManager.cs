@@ -12,9 +12,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float _multiplierXP = 1.25f;
     [SerializeField] private float _addXP = 5f;
 
-    private int _playerLVL = 0;
-    private float _playerXP = 0f;
-    private float _nextLevelXP;
+    public int _playerLVL = 0;
+    public float _playerXP = 0f;
+    public float _nextLevelXP;
     public Action<float, float> OnXpUpdate;
     public Action OnLevelUp;
     private bool _paused;

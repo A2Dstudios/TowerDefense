@@ -10,6 +10,7 @@ public class TowerBase : MonoBehaviour
 {
     [Header("Tower")]
     [SerializeField] protected TowerType _type;
+    public TowerType Type => _type;
 
     [Header("Detection")]
     [SerializeField] private CircleCollider2D _rangeCollider;
@@ -33,6 +34,24 @@ public class TowerBase : MonoBehaviour
     private Vector3 _objective;
 
     private int _tier = 0;
+
+    public int getTier() => _tier;
+
+    public void setTier(int newTier)
+    {
+        _tier = newTier;
+        TextMeshPro tmp = GetComponentInChildren<TextMeshPro>();
+        tmp.text = "";
+        for (int i = 0; i <= _tier; i++)
+        {
+            tmp.text += "A";
+            if (i != _tier && _weaponData.upgradedWeapon != null)
+            {
+                _weaponData = _weaponData.upgradedWeapon;
+            }
+        }
+
+    }
 
     public Transform VisualTransform => _visualTransform;
     public TowerType TowerType => _type;
@@ -130,6 +149,7 @@ public class TowerBase : MonoBehaviour
         _flashScript.CallDamageFlash();
 
         GetComponentInChildren<TextMeshPro>().text += "A";
+        _tier++;
     }
 
     private void OnTriggerEnter2D(Collider2D other)

@@ -10,6 +10,8 @@ public class TowerPlacer : MonoBehaviour
     [SerializeField] private GameObject _preview;
     [SerializeField] private Transform _pathsRoot;
     [SerializeField] private LayerMask _towerLayer;
+    [SerializeField] private Transform _towerParent;
+    public Transform TowerParent => _towerParent;
 
     private const float RoadWidth = 0.5f;
 
@@ -175,7 +177,10 @@ public class TowerPlacer : MonoBehaviour
         _placing = false;
 
         if (_canUpgrade) _towerToUpgrade.Upgrade();
-        else Instantiate(_selectedTower, _mouseWorldPos, Quaternion.identity);
+        else {
+            TowerBase tb = Instantiate(_selectedTower, _mouseWorldPos, Quaternion.identity);
+            tb.transform.SetParent(_towerParent);
+        }
         
         _preview.SetActive(false);
         for (int i = 0; i < _preview.transform.childCount; i++)
