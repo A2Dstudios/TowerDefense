@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.VisualScripting;
+using UnityEngine;
+
+[Serializable]
+public class GameData
+{
+    public List<TowerResumen> placedTowers = new List<TowerResumen>();
+    public int playerLevel;
+    public float playerXp;
+    public float nextXp;
+    public int round;
+    public int bossPathIndex;
+    public List<int> pathOrder = new List<int>();
+}
+
+[Serializable]
+public class TowerResumen
+{
+    public Vector3 position;
+    public TowerType tipus;
+    public int tier;
+}
+
+public class SavefileScript : MonoBehaviour
+{
+    [SerializeField] bool loadAtStart = true;
+    [SerializeField] bool autoSave = true;
+    private const string SaveFile = "savefile.json";
+    private GameData _data = new GameData();
+    private GameManager _gameManager;
+    [SerializeField] private EnemySpawner _enemySpawner;
+    [SerializeField] private TowerPlacer _towerPlacer;
+
+    private void Awake()
+    {
+        if (autoSave) _enemySpawner.OnWaveStart += Save;
+    }
+
+    private void Start()
+    {
+        _gameManager = GameManager.Instance;
+        if (loadAtStart) Load();
+    }
+
+    private void OnDisable()
+    {
+        if (autoSave)
+            _enemySpawner.OnWaveStart -= Save;
+    }
+
+    private void updateData(int wave)
+    {
+        _data.pathOrder = new List<int>(_enemySpawner._pathOrder);
+        _data.playerLevel = _gameManager._playerLVL;
+        _data.playerXp = _gameManager._playerXP;
+        _data.nextXp = _gameManager._nextLevelXP;
+        _data.round = wave;
+        _data.bossPathIndex = _enemySpawner._bossPathIndex;
+        _data.placedTowers.Clear();
+        foreach (TowerBase tb in _towerPlacer.TowerParent.transform.GetComponentsInChildren<TowerBase>())
+        {
+            _data.placedTowers.Add(new TowerResumen()
+            {
+                position = tb.transform.position,
+                tipus = tb.Type,
+                tier = tb.getTier()
+            });
+        }
+    }
+
+    private void applyData()
+    {
+        _gameManager._playerLVL = _data.playerLevel;
+        _gameManager._playerXP = _data.playerXp;
+        _gameManager._nextLevelXP = _data.nextXp;
+        _enemySpawner.LoadState(_data.round, _data.bossPathIndex, _data.pathOrder);
+        foreach (TowerBase tb in _towerPlacer.TowerParent.transform.GetComponentsInChildren<TowerBase>())
+        {
+            Destroy(tb.gameObject);
+        }
+        foreach (TowerResumen tr in _data.placedTowers)
+        {
+            int prefabIndex = 0;
+            for (int i = 0; i < _gameManager.TowerPrefabs.Length; i++)
+            {
+                TowerBase tower = _gameManager.TowerPrefabs[i];
+                if (tower.TowerType == tr.tipus)
+                    prefabIndex = i;
+            }
+            TowerBase tb = Instantiate(_gameManager.TowerPrefabs[prefabIndex] ,tr.position, Quaternion.Euler(Vector3.zero), _towerPlacer.TowerParent);
+            tb.setTier(tr.tier);
+        }
+        _gameManager.GetXp(0f);
+    }
+
+    private string ToJson()
+    {
+        return JsonUtility.ToJson(_data, true);
+    }
+
+    private void FromJson(string json)
+    {
+        JsonUtility.FromJsonOverwrite(json, _data);
+    }
+
+    public void Save(int wave)
+    {
+        string filepath = GetFilePath();
+        updateData(wave);
+        try
+        {
+            File.WriteAllText(filepath, ToJson());
+            Debug.Log("Json saved in "+filepath);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Error: Could not save {filepath} : {e.Message}");
+        }
+    }
+
+    public void Load()
+    {
+        string filepath = GetFilePath();
+
+        try
+        {
+            FromJson(File.ReadAllText(filepath));
+            Debug.Log("Json loaded from "+filepath);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Error: Could not load {filepath} : {e.Message}");
+        }
+        applyData();
+        Debug.Log("Data loaded into scene");
+    }
+
+    private string GetFilePath()
+    {
+        return Path.Combine(Application.persistentDataPath, SaveFile);
+    }
+}
