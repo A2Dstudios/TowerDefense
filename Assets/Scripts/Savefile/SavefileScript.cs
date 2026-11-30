@@ -17,6 +17,7 @@ public class GameData
     public int round;
     public int bossPathIndex;
     public List<int> pathOrder = new List<int>();
+    public List<int> quantities = new List<int>();
 }
 
 [Serializable]
@@ -36,6 +37,7 @@ public class SavefileScript : MonoBehaviour
     private GameManager _gameManager;
     [SerializeField] private EnemySpawner _enemySpawner;
     [SerializeField] private TowerPlacer _towerPlacer;
+    private TowerMenu _towerMenu;
 
     private void Awake()
     {
@@ -45,7 +47,7 @@ public class SavefileScript : MonoBehaviour
     private void Start()
     {
         _gameManager = GameManager.Instance;
-
+        _towerMenu = _towerPlacer.GetComponentInChildren<TowerMenu>();
         if (_debugLoadAtStart || MainMenu.LoadRequested)
         {
             MainMenu.LoadRequested = false;
@@ -78,6 +80,7 @@ public class SavefileScript : MonoBehaviour
                 tier = tb.getTier()
             });
         }
+        _data.quantities = _towerMenu.TowerQuantities;
     }
 
     private void applyData()
@@ -85,6 +88,7 @@ public class SavefileScript : MonoBehaviour
         _gameManager._playerLVL = _data.playerLevel;
         _gameManager._playerXP = _data.playerXp;
         _gameManager._nextLevelXP = _data.nextXp;
+        _towerMenu._savedQuantities = _data.quantities;
         _enemySpawner.LoadState(_data.round, _data.bossPathIndex, _data.pathOrder);
         foreach (TowerBase tb in _towerPlacer.TowerParent.transform.GetComponentsInChildren<TowerBase>())
         {

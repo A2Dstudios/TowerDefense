@@ -28,6 +28,9 @@ public class TowerMenu : MonoBehaviour
     [SerializeField] private Vector3 _spriteOffset;
 
     private List<int> _towerQuantities = new List<int>();
+    public List<int> TowerQuantities => _towerQuantities;
+
+    public List<int> _savedQuantities = new List<int>();
 
     private void Awake()
     {
@@ -91,7 +94,13 @@ public class TowerMenu : MonoBehaviour
             numPos++;
         }
 
-        _towerQuantities[0]++; // empezar con un cañon
+        if (_savedQuantities.Count == 0)
+        {
+            _towerQuantities[0]++; // empezar con un cañon
+        } else
+        {
+            _towerQuantities = _savedQuantities;
+        }
 
         _cam = Camera.main;
         transform.localScale = Vector3.zero;
