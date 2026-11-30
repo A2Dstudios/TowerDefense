@@ -73,7 +73,7 @@ public class TowerBase : MonoBehaviour
 
     private void Start()
     {
-        _objective = GameManager.Instance.Objective;
+        if(GameManager.Instance) _objective = GameManager.Instance.Objective;
     }
 
     private void Update()
