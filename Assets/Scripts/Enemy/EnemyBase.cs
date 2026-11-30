@@ -93,9 +93,12 @@ public class EnemyBase : MonoBehaviour, IDamageable
         );
 
         // flip visuals
-        float dir = Mathf.Sign(newPos.x - transform.position.x);
-        Vector3 scale = _visualTransform.localScale.Abs();
-        _visualTransform.localScale = new Vector3(dir * scale.x, scale.y, scale.z);
+        if (GameManager.Instance && !GameManager.Instance.IsPaused || !GameManager.Instance)
+        {
+            float dir = Mathf.Sign(newPos.x - transform.position.x);
+            Vector3 scale = _visualTransform.localScale.Abs();
+            _visualTransform.localScale = new Vector3(dir * scale.x, scale.y, scale.z);
+        }
 
         transform.position = newPos;
     }

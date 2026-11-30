@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.SocialPlatforms;
 
 
 public class GameManager : MonoBehaviour
@@ -19,6 +21,7 @@ public class GameManager : MonoBehaviour
     public float _nextLevelXP;
     public Action<float, float> OnXpUpdate;
     public Action OnLevelUp;
+    public Action OnGameOverScreen;
     private bool _paused;
     private float _gameSpeed = 1f;
 
@@ -50,6 +53,11 @@ public class GameManager : MonoBehaviour
         _nextLevelXP = _baseLevelXP;
 
         Time.timeScale = 1f;
+    }
+
+    private void Start()
+    {
+        Egg.OnGameOver += GameOver;
     }
 
     public void GetXp(float xp)
@@ -101,10 +109,30 @@ public class GameManager : MonoBehaviour
         SceneManager.LoadScene("MainMenu");
     }
 
+    private void GameOver()
+    {
+        StartCoroutine(SlowDown(1f));
+    }
+
+    private IEnumerator SlowDown(float seconds)
+    {
+        for(float i = 1f; i > 0; i -= Time.unscaledDeltaTime * (1/seconds))
+        {
+            Time.timeScale = _gameSpeed * i;
+
+            yield return null;
+        }
+
+        Pause();
+
+        OnGameOverScreen?.Invoke();
+    }
+
     private void OnDestroy()
     {
         _inputs.Player.Disable();
         _inputs.Player.speed.performed -= ChangeSpeed;
+        Egg.OnGameOver -= GameOver;
 
         if (Instance == this) Instance = null;
     }

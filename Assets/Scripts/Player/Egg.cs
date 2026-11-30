@@ -109,6 +109,5 @@ public class Egg : MonoBehaviour
         _isDead = true;
 
         OnGameOver?.Invoke();
-        GameManager.Instance.Pause();
     }
 }

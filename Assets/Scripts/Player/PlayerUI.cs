@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class PlayerUI : MonoBehaviour
@@ -22,6 +23,10 @@ public class PlayerUI : MonoBehaviour
     [SerializeField] private Animator _indicatorAnimator;
     [SerializeField] private float _indicatorMargin = 60f;
 
+    [Header("Game over")]
+    [SerializeField] private GameObject _gameOverScreen;
+    [SerializeField] private TextMeshProUGUI _waveGameover;
+
     [Header("refs")]
     [SerializeField] private TowerMenu _towerMenu;
     [SerializeField] private EnemySpawner _spawner;
@@ -30,6 +35,8 @@ public class PlayerUI : MonoBehaviour
 
     private Camera _cam;
     private Vector2 _indicatorTarget;
+
+    private int _wave;
 
     void Start()
     {
@@ -41,6 +48,7 @@ public class PlayerUI : MonoBehaviour
 
         GameManager.Instance.OnXpUpdate += UpdateXpBar; 
         GameManager.Instance.OnLevelUp += StartLevelUp;
+        GameManager.Instance.OnGameOverScreen += StartGameOver;
 
         _spawner.OnWaveStart += WaveStart;
         _spawner.OnPathWarning += ShowIndicator;
@@ -49,8 +57,9 @@ public class PlayerUI : MonoBehaviour
 
     private void OnDestroy()
     {
-        GameManager.Instance.OnXpUpdate -= UpdateXpBar;
-        GameManager.Instance.OnLevelUp -= StartLevelUp;
+        if(GameManager.Instance) GameManager.Instance.OnXpUpdate -= UpdateXpBar;
+        if(GameManager.Instance) GameManager.Instance.OnLevelUp -= StartLevelUp;
+        if(GameManager.Instance) GameManager.Instance.OnGameOverScreen -= StartGameOver;
 
         _spawner.OnWaveStart -= WaveStart;
         _spawner.OnPathWarning -= ShowIndicator;
@@ -154,6 +163,29 @@ public class PlayerUI : MonoBehaviour
 
     private void WaveStart(int num)
     {
+        _wave = num;
         _waveText.text = $"Wave {num}/30";
+    }
+
+
+    private void StartGameOver()
+    {
+        _waveGameover.text += _wave;
+        _gameOverScreen.SetActive(true);
+    }
+
+    public void Menu()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(0);
+    }
+
+    public void Exit()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 }
