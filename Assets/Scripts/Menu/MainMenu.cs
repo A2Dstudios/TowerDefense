@@ -18,6 +18,10 @@ public class MainMenu : MonoBehaviour
     [SerializeField] private Button _loadButton;
     [SerializeField] private Button _quitButton;
 
+    [Header("Deco")]
+    [SerializeField] private float _radialSpeed;
+    [SerializeField] private RectTransform _radial;
+
     private void Start()
     {
         Time.timeScale = 1f;
@@ -70,5 +74,10 @@ public class MainMenu : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    private void Update()
+    {
+        _radial.eulerAngles += Vector3.forward * _radialSpeed * Time.deltaTime;
     }
 }
